@@ -1,0 +1,1814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shri Manik Prabhu Composite PU College - Report Card System</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS (XLSX) for Excel Import & Export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <!-- Google Fonts: Inter & Noto Sans Kannada & Crimson Pro for official certificate feel -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Kannada:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .font-kannada {
+      font-family: 'Noto Sans Kannada', 'Inter', sans-serif;
+    }
+    .font-serif-official {
+      font-family: 'Crimson Pro', Georgia, serif;
+    }
+
+    /* Official Certificate Watermark & Borders */
+    .certificate-sheet {
+      width: 210mm;
+      min-height: 287mm;
+      background: #ffffff;
+      border: 2px solid #1e293b;
+      position: relative;
+      box-sizing: border-box;
+      margin: 0 auto;
+    }
+    .certificate-inner-border {
+      border: 1px solid #475569;
+      min-height: 281mm;
+      margin: 2.5mm;
+      padding: 6mm 7mm;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .watermark-bg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0.045;
+      z-index: 0;
+    }
+    .marks-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .marks-table th,
+    .marks-table td {
+      border: 1px solid #1e293b;
+      padding: 5px 7px;
+    }
+    .marks-table th {
+      background-color: #f8fafc;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    /* Print Media Rules: Clean A4 single or bulk printing */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 4mm;
+      }
+      body {
+        min-height: 0 !important;
+        display: block !important;
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #print-area {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .certificate-sheet {
+        width: 100% !important;
+        min-height: 286mm !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      .certificate-sheet:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Banner (Replaces alert) -->
+  <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-md"></div>
+
+  <!-- Top Navigation Header (Hidden during Print) -->
+  <header class="no-print bg-slate-900 text-white shadow-lg border-b-4 border-amber-500">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <!-- College Crest Emblem SVG -->
+        <div class="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center shrink-0">
+          <svg class="w-8 h-8 text-amber-400" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M32 6L8 16v16c0 14.5 10.2 26.8 24 30 13.8-3.2 24-15.5 24-30V16L32 6z" fill="rgba(251,191,36,0.12)"/>
+            <path d="M20 26l12-6 12 6-12 6-12-6z"/>
+            <path d="M24 29v8c0 3 3.6 5 8 5s8-2 8-5v-8"/>
+            <path d="M32 42v8"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+              SHRI MANIK PRABHU COMPOSITE PU COLLEGE, MANIKNAGAR
+            </h1>
+            <span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-500 text-slate-950">
+              CODE: FF0099
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+            Humnabad Tq, Bidar Dist. – 585353 | KSEAB Pattern Examination &amp; Marks Statement Generator
+          </p>
+        </div>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="downloadExcelTemplate()" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Download Excel Template
+        </button>
+        <button onclick="printAllCards()" class="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold shadow transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          Print All Cards (<span id="header-student-count">0</span>)
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="bg-slate-800 border-t border-slate-700">
+      <div class="max-w-7xl mx-auto px-4 flex overflow-x-auto gap-1 py-1.5">
+        <button id="tab-btn-setup" onclick="switchTab('setup')" class="tab-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-amber-500 text-slate-950">
+          1. Exam Setup &amp; Excel Import
+        </button>
+        <button id="tab-btn-register" onclick="switchTab('register')" class="tab-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-700">
+          2. Student Marks Register
+        </button>
+        <button id="tab-btn-preview" onclick="switchTab('preview')" class="tab-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-700">
+          3. Report Card Preview &amp; Print
+        </button>
+        <button id="tab-btn-analytics" onclick="switchTab('analytics')" class="tab-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-700">
+          4. Class Analytics Summary
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Container (Hidden during Print) -->
+  <main class="no-print flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+
+    <!-- ==================== TAB 1: EXAM SETUP & EXCEL IMPORT ==================== -->
+    <section id="tab-setup" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left Column: Exam Configuration Card -->
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Examination Pattern &amp; Academic Configuration</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Select the examination scheme to auto-configure subject maximum marks &amp; pass rules.</p>
+            </div>
+            <span id="active-mode-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+              Max: 600 Marks
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Exam Mode Selector -->
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Examination Marking Scheme</label>
+              <select id="cfg-exam-mode" onchange="handleConfigChange()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none">
+                <option value="UNIT_TEST">Mode 1: Unit Test (40M Theory Subjects / 35M Practical Subjects — Total 225)</option>
+                <option value="THEORY_80_70">Mode 2: Half-Yearly / Pre-Final / Annual (Theory Only: 80M / 70M — Total 450)</option>
+                <option value="FULL_100" selected>Mode 3: Half-Yearly / Pre-Final / Annual (Full KSEAB 100M Pattern: 80+20 / 70+30 — Total 600)</option>
+              </select>
+            </div>
+
+            <!-- Exam Title Display -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Examination Name (Printed on Card)</label>
+              <input id="cfg-exam-title" type="text" value="SECOND YEAR PRE-UNIVERSITY ANNUAL EXAMINATION" oninput="handleConfigChange()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium focus:border-indigo-500 focus:outline-none" />
+            </div>
+
+            <!-- Academic Year -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Academic Year</label>
+              <input id="cfg-year" type="text" value="2026" oninput="handleConfigChange()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium focus:border-indigo-500 focus:outline-none" />
+            </div>
+
+            <!-- Class Selection -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Class / Year</label>
+              <select id="cfg-class" onchange="handleConfigChange()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium focus:border-indigo-500 focus:outline-none">
+                <option value="I PU">I PU (First Year Pre-University)</option>
+                <option value="II PU" selected>II PU (Second Year Pre-University)</option>
+              </select>
+            </div>
+
+            <!-- Stream Combination -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Default Combination (new students)</label>
+              <select id="cfg-stream" onchange="handleConfigChange()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium focus:border-indigo-500 focus:outline-none">
+                <option value="PCMC" selected>PCMC (Physics, Chemistry, Maths, Computer Science)</option>
+                <option value="PCMB">PCMB (Physics, Chemistry, Maths, Biology)</option>
+              </select>
+            </div>
+
+            <!-- Second Language -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Default Second Language</label>
+              <select id="cfg-lang2" onchange="handleConfigChange()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium focus:border-indigo-500 focus:outline-none">
+                <option value="HINDI" selected>HINDI</option>
+                <option value="KANNADA">KANNADA</option>
+              </select>
+            </div>
+
+            <!-- Date of Result Announcement -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Date of Result Announcement</label>
+              <input id="cfg-result-date" type="text" value="09-04-2026" oninput="handleConfigChange()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium focus:border-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Dynamic Marking Scheme Breakdown Table -->
+          <div class="mt-6 bg-slate-50 rounded-xl border border-slate-200 p-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2.5">Active Subject Maximum Marks Breakdown</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-300 text-slate-600">
+                    <th class="py-1.5 px-2">Part</th>
+                    <th class="py-1.5 px-2">Subject</th>
+                    <th class="py-1.5 px-2">Type</th>
+                    <th class="py-1.5 px-2 text-center">Theory Max</th>
+                    <th class="py-1.5 px-2 text-center">Pract / IA Max</th>
+                    <th class="py-1.5 px-2 text-center">Total Max</th>
+                    <th class="py-1.5 px-2 text-center">Min Pass (35%)</th>
+                  </tr>
+                </thead>
+                <tbody id="scheme-preview-tbody" class="divide-y divide-slate-200 font-medium text-slate-800">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Excel Import & Data Management -->
+        <div class="lg:col-span-5 flex flex-col gap-6">
+
+          <!-- Excel Upload Box -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+            <h2 class="text-lg font-bold text-slate-900">Import Students via Excel / CSV</h2>
+            <p class="text-xs text-slate-500 mt-1">
+              Upload an <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800 font-semibold">.xlsx</code>, <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800 font-semibold">.xls</code>, or <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800 font-semibold">.csv</code> file matching the current exam mode.
+            </p>
+
+            <!-- Dropzone -->
+            <label for="excel-file-input" ondragover="event.preventDefault()" ondrop="event.preventDefault(); handleExcelUpload({ target: { files: event.dataTransfer.files, value: '' } })" class="mt-4 flex flex-col items-center justify-center border-2 border-dashed border-indigo-300 hover:border-indigo-500 bg-indigo-50/40 hover:bg-indigo-50 rounded-2xl p-6 cursor-pointer transition text-center">
+              <div class="w-12 h-12 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center mb-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+              </div>
+              <span class="text-sm font-bold text-indigo-900">Click to Choose Excel File or Drag &amp; Drop</span>
+              <span class="text-xs text-slate-500 mt-1">Supports absent marking ("AB") &amp; automatic KSEAB grade calculation</span>
+              <input id="excel-file-input" type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelUpload(event)" />
+            </label>
+
+            <div class="mt-4 flex flex-col sm:flex-row gap-2.5">
+              <button onclick="downloadExcelTemplate()" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                Download Sample Excel Template
+              </button>
+              <button onclick="loadDemoBatch()" class="py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
+                Load Demo Students
+              </button>
+            </div>
+          </div>
+
+          <!-- Backup / Export Register Box -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+            <h3 class="text-sm font-bold text-slate-900">Export &amp; Data Utilities</h3>
+            <p class="text-xs text-slate-500 mt-1">Export the complete tabulated marks ledger to Excel or reset browser storage.</p>
+            <div class="mt-4 grid grid-cols-2 gap-2.5">
+              <button onclick="exportResultsToExcel()" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+                Export Ledger (.xlsx)
+              </button>
+              <button onclick="confirmClearAll()" class="py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
+                Clear All Records
+              </button>
+            </div>
+            <div class="mt-2.5 grid grid-cols-2 gap-2.5">
+              <button onclick="backupData()" class="py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold">Backup all data</button>
+              <label class="py-2.5 rounded-xl border border-slate-300 text-center text-xs font-bold cursor-pointer">Restore backup<input type="file" accept=".json" class="hidden" onchange="restoreData(this)"></label>
+            </div>
+            <div id="clear-confirm-box" class="hidden mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-rose-800">Delete all student records?</span>
+              <div class="flex gap-1.5">
+                <button onclick="clearAllStudents()" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">Yes, Delete</button>
+                <button onclick="document.getElementById('clear-confirm-box').classList.add('hidden')" class="px-2.5 py-1 rounded-lg bg-white text-slate-700 border border-slate-300 text-xs font-semibold">Cancel</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: STUDENT MARKS REGISTER ==================== -->
+    <section id="tab-register" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Student Marks Register</h2>
+            <p class="text-xs text-slate-500">Add, edit, search, or preview individual report cards.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="search-input" type="text" placeholder="Search Name or Reg No..." oninput="renderStudentTable()" class="rounded-xl border border-slate-300 px-3.5 py-2 text-xs sm:text-sm focus:border-indigo-500 focus:outline-none w-56" />
+            <button onclick="openStudentModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+              + Add Student Manually
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-xs sm:text-sm text-left border-collapse">
+            <thead class="bg-slate-800 text-white">
+              <tr>
+                <th class="py-3 px-3">#</th>
+                <th class="py-3 px-3">Register No.</th>
+                <th class="py-3 px-3">Candidate Name</th>
+                <th class="py-3 px-3">Lang / Stream</th>
+                <th class="py-3 px-3 text-center">Marks Obtained</th>
+                <th class="py-3 px-3 text-center">Percentage</th>
+                <th class="py-3 px-3 text-center">Class / Result</th>
+                <th class="py-3 px-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="student-register-tbody" class="divide-y divide-slate-200 bg-white">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: REPORT CARD PREVIEW & PRINT ==================== -->
+    <section id="tab-preview" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Select Student:</label>
+          <select id="preview-student-select" onchange="selectPreviewStudent(this.value)" class="rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:outline-none min-w-[260px]">
+          </select>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="printSingleCard()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+            Print This Card
+          </button>
+          <button onclick="printAllCards()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold shadow transition flex items-center gap-1.5">
+            Print All Batch Cards
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive Screen Preview Container -->
+      <div class="overflow-x-auto pb-8">
+        <div id="single-card-preview-wrapper" class="shadow-xl rounded-sm">
+          <!-- Rendered Certificate HTML injected here -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: CLASS ANALYTICS SUMMARY ==================== -->
+    <section id="tab-analytics" class="hidden space-y-6">
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-4" id="analytics-kpi-grid">
+        <!-- KPI Cards populated by JS -->
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+        <h3 class="text-base font-bold text-slate-900 mb-4">Subject-Wise Performance Analysis</h3>
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-xs sm:text-sm text-left border-collapse">
+            <thead class="bg-slate-100 text-slate-700 font-bold">
+              <tr>
+                <th class="py-3 px-4">Subject</th>
+                <th class="py-3 px-4 text-center">Appeared</th>
+                <th class="py-3 px-4 text-center">Passed</th>
+                <th class="py-3 px-4 text-center">Failed</th>
+                <th class="py-3 px-4 text-center">Pass %</th>
+                <th class="py-3 px-4 text-center">Highest Marks</th>
+                <th class="py-3 px-4 text-center">Average Marks</th>
+              </tr>
+            </thead>
+            <tbody id="analytics-subject-tbody" class="divide-y divide-slate-200">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Dedicated Print Container (Hidden on Screen, Visible ONLY during @media print) -->
+  <div id="print-area" class="hidden"></div>
+
+  <!-- Add / Edit Student Modal (Hidden during Print) -->
+  <div id="student-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[92vh] overflow-y-auto">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+        <h3 id="modal-title" class="text-lg font-bold text-slate-900">Add / Edit Student Marks</h3>
+        <button onclick="closeStudentModal()" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 font-bold text-lg">&times;</button>
+      </div>
+
+      <form id="student-form" onsubmit="saveStudentFromModal(event)" class="p-6 space-y-5">
+        <input type="hidden" id="edit-student-id" />
+
+        <!-- Candidate Metadata -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Register No. *</label>
+            <input id="f-regNo" required type="text" placeholder="e.g. 20269379675" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Candidate's Name *</label>
+            <input id="f-name" required type="text" placeholder="e.g. GURUSHANKAR" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm uppercase" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Gender</label>
+            <select id="f-gender" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+              <option value="MALE">MALE</option>
+              <option value="FEMALE">FEMALE</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Father's Name *</label>
+            <input id="f-father" required type="text" placeholder="e.g. ANILKUMAR POLIC PATIL" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm uppercase" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Mother's Name *</label>
+            <input id="f-mother" required type="text" placeholder="e.g. SUJATA PATIL" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm uppercase" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Medium / Candidate Type</label>
+            <div class="grid grid-cols-2 gap-1.5">
+              <select id="f-medium" class="rounded-xl border border-slate-300 px-2 py-2 text-xs font-semibold">
+                <option value="ENGLISH">ENGLISH</option>
+                <option value="KANNADA">KANNADA</option>
+              </select>
+              <select id="f-type" class="rounded-xl border border-slate-300 px-2 py-2 text-xs font-semibold">
+                <option value="REGULAR">REGULAR</option>
+                <option value="REPEATER">REPEATER</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3.5">
+          <label class="text-xs font-bold text-slate-600">Combination<select id="f-stream" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"><option>PCMC</option><option>PCMB</option></select></label>
+          <label class="text-xs font-bold text-slate-600">Second language<select id="f-lang2" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"><option>HINDI</option><option>KANNADA</option></select></label>
+        </div>
+
+        <!-- Subject Marks Input Grid (Dynamically built based on active exam mode) -->
+        <div class="border-t border-slate-200 pt-4">
+          <div class="flex items-center justify-between mb-2.5">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-700">Subject Marks Entry (Enter numbers or "AB" for Absent)</h4>
+          </div>
+          <div id="modal-marks-fields" class="space-y-2.5">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200">
+          <button type="button" onclick="closeStudentModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow">Save Student Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & EXAM CONFIGURATION DEFINITIONS
+    // =========================================================================
+    const STORAGE_KEY = 'smp_pu_college_report_cards_v1';
+
+    let appState = {
+      config: {
+        examMode: 'FULL_100', // 'UNIT_TEST' | 'THEORY_80_70' | 'FULL_100'
+        examTitle: 'SECOND YEAR PRE-UNIVERSITY EXAMINATION',
+        year: '2026',
+        className: 'II PU',
+        stream: 'PCMC', // 'PCMC' | 'PCMB'
+        lang2: 'HINDI', // 'HINDI' | 'KANNADA'
+        resultDate: '09-04-2026'
+      },
+      students: [],
+      selectedPreviewId: null
+    };
+
+    /**
+     * Returns the 6 subjects configuration based on current Exam Mode, Stream, and 2nd Language.
+     * - Theory-based subjects: English, Kannada/Hindi, Mathematics
+     *   - UNIT_TEST: 40 Theory, 0 Practical (Total 40)
+     *   - THEORY_80_70: 80 Theory, 0 Practical (Total 80)
+     *   - FULL_100: 80 Theory, 20 IA (Total 100)
+     * - Practical-based subjects: Physics, Chemistry, Biology / Computer Science
+     *   - UNIT_TEST: 35 Theory, 0 Practical (Total 35)
+     *   - THEORY_80_70: 70 Theory, 0 Practical (Total 70)
+     *   - FULL_100: 70 Theory, 30 Practical (Total 100)
+     */
+    function getSubjectDefinitions(cfg = appState.config) {
+      const opt4Key = cfg.stream === 'PCMB' ? 'biology' : 'compSci';
+      const opt4Name = cfg.stream === 'PCMB' ? 'BIOLOGY' : 'COMPUTER SCIENCE';
+      const lang2Name = cfg.lang2 === 'KANNADA' ? 'KANNADA' : 'HINDI';
+
+      const isUT = cfg.examMode === 'UNIT_TEST';
+      const isFull = cfg.examMode === 'FULL_100';
+
+      const theoryMaxLangMath = isUT ? 40 : 80;
+      const practMaxLangMath = isFull ? 20 : 0;
+
+      const theoryMaxSci = isUT ? 35 : 70;
+      const practMaxSci = isFull ? 30 : 0;
+
+      return [
+        {
+          key: 'english',
+          part: 'PART-I LANGUAGES',
+          name: 'ENGLISH',
+          category: 'Theory',
+          theoryMax: theoryMaxLangMath,
+          practMax: practMaxLangMath,
+          totalMax: theoryMaxLangMath + practMaxLangMath
+        },
+        {
+          key: 'lang2',
+          part: 'PART-I LANGUAGES',
+          name: lang2Name,
+          category: 'Theory',
+          theoryMax: theoryMaxLangMath,
+          practMax: practMaxLangMath,
+          totalMax: theoryMaxLangMath + practMaxLangMath
+        },
+        {
+          key: 'physics',
+          part: 'PART-II OPTIONALS',
+          name: 'PHYSICS',
+          category: 'Practical',
+          theoryMax: theoryMaxSci,
+          practMax: practMaxSci,
+          totalMax: theoryMaxSci + practMaxSci
+        },
+        {
+          key: 'chemistry',
+          part: 'PART-II OPTIONALS',
+          name: 'CHEMISTRY',
+          category: 'Practical',
+          theoryMax: theoryMaxSci,
+          practMax: practMaxSci,
+          totalMax: theoryMaxSci + practMaxSci
+        },
+        {
+          key: 'mathematics',
+          part: 'PART-II OPTIONALS',
+          name: 'MATHEMATICS',
+          category: 'Theory',
+          theoryMax: theoryMaxLangMath,
+          practMax: practMaxLangMath,
+          totalMax: theoryMaxLangMath + practMaxLangMath
+        },
+        {
+          key: opt4Key,
+          part: 'PART-II OPTIONALS',
+          name: opt4Name,
+          category: 'Practical',
+          theoryMax: theoryMaxSci,
+          practMax: practMaxSci,
+          totalMax: theoryMaxSci + practMaxSci
+        }
+      ];
+    }
+
+    // =========================================================================
+    // 2. KSEAB CALCULATION & NUMBER-TO-WORDS UTILITIES
+    // =========================================================================
+    function digitsToWords(num) {
+      const words = ['ZERO', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
+      return String(Math.round(num))
+        .split('')
+        .map(d => words[parseInt(d, 10)] || '')
+        .join(' ');
+    }
+
+    function parseMark(val) {
+      const str = String(val ?? '').trim().toUpperCase();
+      if (str === 'AB' || str === 'ABSENT') return 'AB';
+      const n = Number(str);
+      return str === '' || !Number.isFinite(n) || n < 0 ? null : n;
+    }
+    function badMark(val, max) {
+      if (String(val ?? '').trim() === '') return false;
+      const m = parseMark(val);
+      return m === null || (m !== 'AB' && m > max);
+    }
+    const studentCfg = (st, cfg = appState.config) => ({ ...cfg, stream: st.stream || cfg.stream, lang2: st.lang2 || cfg.lang2 });
+    function migrate(st, mode) {
+      const { marks, ...rest } = st;
+      return { ...rest, stream: st.stream || appState.config.stream, lang2: st.lang2 || appState.config.lang2,
+        marksByExam: st.marksByExam || { [mode]: marks || {} } };
+    }
+    const autoTitle = c => c.examMode === 'UNIT_TEST' ? `${c.className} UNIT TEST EXAMINATION` : `${c.className === 'I PU' ? 'FIRST' : 'SECOND'} YEAR PRE-UNIVERSITY EXAMINATION`;
+
+    function evaluateStudent(student, cfg = appState.config) {
+      const subjects = getSubjectDefinitions(studentCfg(student, cfg));
+      const hasPracticalCol = cfg.examMode === 'FULL_100';
+
+      let grandMax = 0;
+      let grandObtained = 0;
+      let allSubjectsPassed = true;
+      let incomplete = false;
+
+      const evaluatedSubjects = subjects.map(sub => {
+        const raw = student.marksByExam?.[cfg.examMode]?.[sub.key] || {};
+        const read = (v, max) => { const m = parseMark(v); return m !== 'AB' && m > max ? null : m; };
+        const thVal = read(raw.theory, sub.theoryMax);
+        const prVal = hasPracticalCol ? read(raw.pract, sub.practMax) : 0;
+        const missing = thVal === null || prVal === null;
+        if (missing) incomplete = true;
+
+        const isAbsent = thVal === 'AB' || (hasPracticalCol && prVal === 'AB');
+        const thNum = thVal === 'AB' ? 0 : (thVal ?? 0);
+        const prNum = prVal === 'AB' ? 0 : (prVal ?? 0);
+        const totalObt = thNum + prNum;
+
+        grandMax += sub.totalMax;
+        grandObtained += totalObt;
+
+        // KSEAB Pass Rule: Minimum 35% aggregate in subject (and min 30% in theory for 70/80 pattern)
+        const minPassTotal = Math.ceil(sub.totalMax * 0.35);
+        const minPassTheory = hasPracticalCol ? Math.floor(sub.theoryMax * 0.30) : minPassTotal;
+        const passed = !missing && !isAbsent && totalObt >= minPassTotal && thNum >= minPassTheory;
+
+        if (!passed) allSubjectsPassed = false;
+
+        return {
+          ...sub,
+          theoryDisplay: thVal ?? '—',
+          practDisplay: hasPracticalCol ? (prVal ?? '—') : '—',
+          result: missing ? '—' : passed ? 'PASS' : 'FAIL',
+          totalObtained: totalObt,
+          passed
+        };
+      });
+
+      const percentage = grandMax > 0 ? ((grandObtained / grandMax) * 100) : 0;
+      const pctFormatted = percentage.toFixed(2) + '%';
+
+      let classObtained = 'FAIL';
+      if (incomplete) classObtained = 'INCOMPLETE';
+      else if (allSubjectsPassed && percentage >= 35) {
+        if (percentage >= 85) classObtained = 'DISTINCTION';
+        else if (percentage >= 60) classObtained = 'FIRST CLASS';
+        else if (percentage >= 50) classObtained = 'SECOND CLASS';
+        else classObtained = 'PASS CLASS';
+      }
+
+      return {
+        subjects: evaluatedSubjects,
+        hasPracticalCol,
+        grandMax,
+        grandObtained,
+        totalInWords: digitsToWords(grandObtained),
+        percentage,
+        pctFormatted,
+        allSubjectsPassed,
+        classObtained,
+        incomplete
+      };
+    }
+
+    // =========================================================================
+    // 3. DEMO DATA (Matches Uploaded KSEAB Certificate + Realistic Peers)
+    // =========================================================================
+    function getSampleStudents() {
+      return [
+        {
+          id: 'stu-1',
+          regNo: '20269379675',
+          name: 'GURUSHANKAR',
+          fatherName: 'ANILKUMAR POLIC PATIL',
+          motherName: 'SUJATA PATIL',
+          gender: 'MALE',
+          medium: 'ENGLISH',
+          candidateType: 'REGULAR',
+          marks: {
+            english: { theory: 54, pract: 20 },
+            lang2: { theory: 67, pract: 20 },
+            physics: { theory: 61, pract: 30 },
+            chemistry: { theory: 62, pract: 30 },
+            mathematics: { theory: 78, pract: 20 },
+            compSci: { theory: 70, pract: 30 },
+            biology: { theory: 66, pract: 29 }
+          }
+        },
+        {
+          id: 'stu-2',
+          regNo: '20269379676',
+          name: 'SHREYA KULKARNI',
+          fatherName: 'VISHWANATH KULKARNI',
+          motherName: 'SUNITA KULKARNI',
+          gender: 'FEMALE',
+          medium: 'ENGLISH',
+          candidateType: 'REGULAR',
+          marks: {
+            english: { theory: 72, pract: 20 },
+            lang2: { theory: 75, pract: 20 },
+            physics: { theory: 64, pract: 30 },
+            chemistry: { theory: 65, pract: 29 },
+            mathematics: { theory: 74, pract: 20 },
+            compSci: { theory: 68, pract: 30 },
+            biology: { theory: 67, pract: 30 }
+          }
+        },
+        {
+          id: 'stu-3',
+          regNo: '20269379677',
+          name: 'PRASHANT BIRADAR',
+          fatherName: 'SHARANAPPA BIRADAR',
+          motherName: 'MALLAMMA BIRADAR',
+          gender: 'MALE',
+          medium: 'ENGLISH',
+          candidateType: 'REGULAR',
+          marks: {
+            english: { theory: 46, pract: 18 },
+            lang2: { theory: 52, pract: 19 },
+            physics: { theory: 41, pract: 26 },
+            chemistry: { theory: 39, pract: 25 },
+            mathematics: { theory: 48, pract: 18 },
+            compSci: { theory: 50, pract: 27 },
+            biology: { theory: 45, pract: 26 }
+          }
+        }
+      ];
+    }
+
+    // =========================================================================
+    // 4. STORAGE & INITIALIZATION
+    // =========================================================================
+    function saveToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          config: appState.config,
+          students: appState.students
+        }));
+      } catch (e) {
+        showToast('NOT SAVED: browser storage is unavailable. Use Backup before closing.', 'error');
+      }
+      updateHeaderCounts();
+    }
+
+    function loadFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.config) appState.config = { ...appState.config, ...parsed.config };
+          appState.students = Array.isArray(parsed.students)
+            ? parsed.students.map(st => migrate(st, appState.config.examMode))
+            : getSampleStudents().map(st => migrate(st, 'FULL_100'));
+        } else {
+          appState.students = getSampleStudents().map(st => migrate(st, 'FULL_100'));
+        }
+      } catch (e) {
+        appState.students = [];
+        showToast('Saved data could not be read. Restore your backup before entering marks.', 'error');
+      }
+      appState.selectedPreviewId = appState.students[0]?.id || null;
+    }
+
+    function syncConfigInputsFromState() {
+      document.getElementById('cfg-exam-mode').value = appState.config.examMode;
+      document.getElementById('cfg-exam-title').value = appState.config.examTitle;
+      document.getElementById('cfg-year').value = appState.config.year;
+      document.getElementById('cfg-class').value = appState.config.className;
+      document.getElementById('cfg-stream').value = appState.config.stream;
+      document.getElementById('cfg-lang2').value = appState.config.lang2;
+      document.getElementById('cfg-result-date').value = appState.config.resultDate;
+    }
+
+    function handleConfigChange() {
+      const prev = { ...appState.config };
+      appState.config.examMode = document.getElementById('cfg-exam-mode').value;
+      appState.config.examTitle = document.getElementById('cfg-exam-title').value.trim() || 'PRE-UNIVERSITY EXAMINATION';
+      appState.config.year = document.getElementById('cfg-year').value.trim() || '2026';
+      appState.config.className = document.getElementById('cfg-class').value;
+      appState.config.stream = document.getElementById('cfg-stream').value;
+      appState.config.lang2 = document.getElementById('cfg-lang2').value;
+      appState.config.resultDate = document.getElementById('cfg-result-date').value.trim();
+
+      const c = appState.config;
+      if ((prev.examMode !== c.examMode || prev.className !== c.className) && prev.examTitle === autoTitle(prev)) {
+        c.examTitle = autoTitle(c);
+        document.getElementById('cfg-exam-title').value = c.examTitle;
+      }
+
+      saveToStorage();
+      renderSchemePreviewTable();
+      renderStudentTable();
+      renderPreviewDropdown();
+      renderSinglePreviewCard();
+      renderAnalytics();
+    }
+
+    // =========================================================================
+    // 5. UI RENDERING: SETUP TABLE, REGISTER, PREVIEW, ANALYTICS
+    // =========================================================================
+    function renderSchemePreviewTable() {
+      const subjects = getSubjectDefinitions();
+      const tbody = document.getElementById('scheme-preview-tbody');
+      let grandMax = 0;
+
+      tbody.innerHTML = subjects.map(s => {
+        grandMax += s.totalMax;
+        return `
+          <tr>
+            <td class="py-1.5 px-2 text-slate-500">${s.part.replace('PART-', 'P-')}</td>
+            <td class="py-1.5 px-2 font-bold text-slate-900">${s.name}</td>
+            <td class="py-1.5 px-2">
+              <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${s.category === 'Practical' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'}">
+                ${s.category}
+              </span>
+            </td>
+            <td class="py-1.5 px-2 text-center">${s.theoryMax}</td>
+            <td class="py-1.5 px-2 text-center">${s.practMax > 0 ? s.practMax : '—'}</td>
+            <td class="py-1.5 px-2 text-center font-bold">${s.totalMax}</td>
+            <td class="py-1.5 px-2 text-center text-slate-600">${Math.ceil(s.totalMax * 0.35)}</td>
+          </tr>
+        `;
+      }).join('') + `
+        <tr class="bg-slate-100 font-extrabold text-slate-900">
+          <td colspan="5" class="py-2 px-2 text-right">GRAND TOTAL MAXIMUM MARKS:</td>
+          <td class="py-2 px-2 text-center text-indigo-700">${grandMax}</td>
+          <td class="py-2 px-2 text-center">${Math.ceil(grandMax * 0.35)}</td>
+        </tr>
+      `;
+
+      document.getElementById('active-mode-badge').textContent = `Max: ${grandMax} Marks`;
+    }
+
+    function updateHeaderCounts() {
+      document.getElementById('header-student-count').textContent = appState.students.length;
+    }
+
+    function renderStudentTable() {
+      const query = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+      const tbody = document.getElementById('student-register-tbody');
+
+      const filtered = appState.students.filter(st =>
+        st.name.toLowerCase().includes(query) ||
+        st.regNo.toLowerCase().includes(query) ||
+        st.fatherName.toLowerCase().includes(query)
+      );
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-10 text-center text-slate-500">
+              No student records found. Import an Excel sheet or click "+ Add Student Manually".
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((st, idx) => {
+        const evalRes = evaluateStudent(st);
+        const badgeColor = evalRes.classObtained === 'DISTINCTION'
+          ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+          : evalRes.incomplete ? 'bg-amber-100 text-amber-800 border-amber-200'
+          : evalRes.classObtained === 'FAIL'
+            ? 'bg-rose-100 text-rose-800 border-rose-200'
+            : 'bg-indigo-100 text-indigo-800 border-indigo-200';
+
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-2.5 px-3 text-slate-500 font-medium">${idx + 1}</td>
+            <td class="py-2.5 px-3 font-mono font-semibold text-slate-800">${escapeHtml(st.regNo)}</td>
+            <td class="py-2.5 px-3">
+              <div class="font-bold text-slate-900">${escapeHtml(st.name)}</div>
+              <div class="text-[11px] text-slate-500">S/o or D/o ${escapeHtml(st.fatherName)}</div>
+            </td>
+            <td class="py-2.5 px-3 text-xs font-semibold text-slate-600">${escapeHtml(st.lang2)} / ${escapeHtml(st.stream)}</td>
+            <td class="py-2.5 px-3 text-center font-bold text-slate-900">${evalRes.grandObtained} / ${evalRes.grandMax}</td>
+            <td class="py-2.5 px-3 text-center font-bold text-indigo-700">${evalRes.pctFormatted}</td>
+            <td class="py-2.5 px-3 text-center">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${badgeColor}">
+                ${evalRes.classObtained}
+              </span>
+            </td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
+              <button onclick="viewStudentReportCard('${st.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition">
+                View Card
+              </button>
+              <button onclick="openStudentModal('${st.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
+                Edit
+              </button>
+              <button onclick="deleteStudent('${st.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition">
+                Del
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. KSEAB-STYLE REPORT CARD HTML GENERATOR (Matches Uploaded Certificate)
+    // =========================================================================
+    function generateCertificateHTML(student) {
+      const cfg = appState.config;
+      const ev = evaluateStudent(student, cfg);
+      const part1 = ev.subjects.filter(s => s.part === 'PART-I LANGUAGES');
+      const part2 = ev.subjects.filter(s => s.part === 'PART-II OPTIONALS');
+
+      const renderSubjectRow = (sub) => {
+        if (ev.hasPracticalCol) {
+          return `
+            <tr>
+              <td class="font-bold text-slate-900 uppercase">${escapeHtml(sub.name)}</td>
+              <td class="text-center">${sub.theoryMax}</td>
+              <td class="text-center font-bold">${sub.theoryDisplay}</td>
+              <td class="text-center">${sub.practMax}</td>
+              <td class="text-center font-bold">${sub.practDisplay}</td>
+              <td class="text-center">${sub.totalMax}</td>
+              <td class="text-center font-extrabold text-slate-900">${sub.totalObtained}</td>
+              <td class="text-center font-bold text-[11px] ${sub.passed ? 'text-slate-900' : 'text-rose-700'}">${sub.result}</td>
+            </tr>
+          `;
+        } else {
+          return `
+            <tr>
+              <td class="font-bold text-slate-900 uppercase">${escapeHtml(sub.name)}</td>
+              <td class="text-center">${sub.theoryMax}</td>
+              <td class="text-center font-bold">${sub.theoryDisplay}</td>
+              <td class="text-center text-slate-400">—</td>
+              <td class="text-center text-slate-400">—</td>
+              <td class="text-center">${sub.totalMax}</td>
+              <td class="text-center font-extrabold text-slate-900">${sub.totalObtained}</td>
+              <td class="text-center font-bold text-[11px] ${sub.passed ? 'text-slate-900' : 'text-rose-700'}">${sub.result}</td>
+            </tr>
+          `;
+        }
+      };
+
+      const examSubtitle = `This is to certify the marks secured by the below mentioned candidate in the ${cfg.examTitle}.`;
+
+      return `
+        <div class="certificate-sheet text-slate-900">
+          <div class="certificate-inner-border">
+            <!-- Subtle Center Emblem Watermark -->
+            <div class="watermark-bg">
+              <svg class="w-80 h-80 text-slate-900" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M32 6L8 16v16c0 14.5 10.2 26.8 24 30 13.8-3.2 24-15.5 24-30V16L32 6z"/>
+                <circle cx="32" cy="31" r="12"/>
+                <path d="M24 31h16M32 23v16"/>
+              </svg>
+            </div>
+
+            <!-- TOP SECTION: Header + Student Details -->
+            <div class="relative z-10">
+              <!-- Official Header -->
+              <div class="text-center border-b-2 border-slate-800 pb-3">
+                <div class="flex items-center justify-between gap-3">
+                  <!-- Left Crest -->
+                  <div class="w-16 h-16 shrink-0 flex items-center justify-center border border-slate-400 rounded-lg bg-slate-50">
+                    <svg class="w-11 h-11 text-slate-800" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <path d="M32 6L8 16v16c0 14.5 10.2 26.8 24 30 13.8-3.2 24-15.5 24-30V16L32 6z"/>
+                      <path d="M20 26l12-6 12 6-12 6-12-6z"/>
+                      <path d="M24 29v8c0 3 3.6 5 8 5s8-2 8-5v-8"/>
+                    </svg>
+                  </div>
+
+                  <!-- Center Bilingual / Official Title -->
+                  <div class="flex-1">
+                    <p class="font-kannada text-xs font-bold text-slate-700 tracking-wide">
+                      ಕರ್ನಾಟಕ ಶಾಲಾ ಪರೀಕ್ಷೆ ಮತ್ತು ಮೌಲ್ಯನಿರ್ಣಯ ಮಂಡಲಿ ಪಠ್ಯಕ್ರಮ
+                    </p>
+                    <h1 class="font-serif-official text-xl sm:text-2xl font-bold tracking-tight text-slate-950 uppercase leading-tight mt-0.5">
+                      SHRI MANIK PRABHU COMPOSITE PU COLLEGE
+                    </h1>
+                    <p class="text-xs font-bold tracking-wide text-slate-800 uppercase mt-0.5">
+                      MANIKNAGAR, HUMNABAD TQ, BIDAR DIST. – 585353 | COLLEGE CODE: FF0099
+                    </p>
+                    <div class="mt-1.5 inline-block px-3 py-0.5 border border-slate-800 bg-slate-100">
+                      <p class="font-kannada text-[11px] font-bold text-slate-900">
+                        ಅಂಕಪಟ್ಟಿ / MARKS STATEMENT CUM PROGRESS REPORT
+                      </p>
+                    </div>
+                  </div>
+
+                  <!-- Right Photo Box Placeholder -->
+                  <div class="w-16 h-20 shrink-0 border border-slate-500 bg-slate-50 flex flex-col items-center justify-center text-[9px] text-slate-500 font-semibold text-center p-1">
+                    <svg class="w-7 h-7 text-slate-400 mb-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                    PHOTO
+                  </div>
+                </div>
+
+                <p class="text-[11px] text-slate-700 mt-2 font-medium">
+                  ${escapeHtml(examSubtitle)}
+                </p>
+              </div>
+
+              <!-- Candidate Metadata Grid (Matching KSEAB Certificate Fields) -->
+              <div class="mt-3 border border-slate-800 bg-slate-50/70 p-2.5 text-xs">
+                <div class="grid grid-cols-12 gap-y-1.5 gap-x-2">
+                  <div class="col-span-6">
+                    <span class="text-slate-600 font-semibold">Register No.:</span>
+                    <span class="font-bold font-mono text-slate-950 ml-1">${escapeHtml(student.regNo)}</span>
+                  </div>
+                  <div class="col-span-3">
+                    <span class="text-slate-600 font-semibold">Class / Stream:</span>
+                    <span class="font-bold text-slate-950 ml-1">${escapeHtml(cfg.className)} (${escapeHtml(student.stream || cfg.stream)})</span>
+                  </div>
+                  <div class="col-span-3 text-right">
+                    <span class="text-slate-600 font-semibold">Medium:</span>
+                    <span class="font-bold text-slate-950 ml-1">${escapeHtml(student.medium || 'ENGLISH')}</span>
+                  </div>
+
+                  <div class="col-span-12 border-t border-slate-300 pt-1">
+                    <span class="text-slate-600 font-semibold">Candidate's Name:</span>
+                    <span class="font-extrabold text-sm text-slate-950 uppercase ml-1.5 tracking-wide">${escapeHtml(student.name)}</span>
+                  </div>
+
+                  <div class="col-span-6">
+                    <span class="text-slate-600 font-semibold">Father's Name:</span>
+                    <span class="font-bold text-slate-950 uppercase ml-1">${escapeHtml(student.fatherName)}</span>
+                  </div>
+                  <div class="col-span-6">
+                    <span class="text-slate-600 font-semibold">Mother's Name:</span>
+                    <span class="font-bold text-slate-950 uppercase ml-1">${escapeHtml(student.motherName)}</span>
+                  </div>
+
+                  <div class="col-span-4 border-t border-slate-300 pt-1">
+                    <span class="text-slate-600 font-semibold">Gender:</span>
+                    <span class="font-bold text-slate-950 ml-1">${escapeHtml(student.gender || 'MALE')}</span>
+                  </div>
+                  <div class="col-span-4 border-t border-slate-300 pt-1">
+                    <span class="text-slate-600 font-semibold">Year:</span>
+                    <span class="font-bold text-slate-950 ml-1">${escapeHtml(cfg.year)}</span>
+                  </div>
+                  <div class="col-span-4 border-t border-slate-300 pt-1 text-right">
+                    <span class="text-slate-600 font-semibold">Candidate Type:</span>
+                    <span class="font-bold text-slate-950 ml-1">${escapeHtml(student.candidateType || 'REGULAR')}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SUBJECTS MARKS TABLE (Dual-Group KSEAB Structure) -->
+              <div class="mt-3">
+                <table class="marks-table">
+                  <thead>
+                    <tr>
+                      <th rowspan="2" class="text-left w-[27%]">
+                        <div class="font-kannada text-[10px] font-normal">ವಿಷಯಗಳು</div>
+                        Subjects
+                      </th>
+                      <th colspan="2" class="text-center">
+                        <div class="font-kannada text-[10px] font-normal">ಲಿಖಿತ ಪರೀಕ್ಷೆ</div>
+                        Theory Examination
+                      </th>
+                      <th colspan="2" class="text-center">
+                        <div class="font-kannada text-[10px] font-normal">ಪ್ರಾಯೋಗಿಕ / ಆಂತರಿಕ</div>
+                        Practical / IA
+                      </th>
+                      <th colspan="2" class="text-center">
+                        <div class="font-kannada text-[10px] font-normal">ಒಟ್ಟು ಅಂಕಗಳು</div>
+                        Total Marks
+                      </th>
+                      <th rowspan="2" class="text-center w-[10%]">
+                        Result
+                      </th>
+                    </tr>
+                    <tr class="text-[11px]">
+                      <th class="text-center w-[10%]">Max.<br/>Marks</th>
+                      <th class="text-center w-[11%]">Marks<br/>Obtained</th>
+                      <th class="text-center w-[10%]">Max.<br/>Marks</th>
+                      <th class="text-center w-[11%]">Marks<br/>Obtained</th>
+                      <th class="text-center w-[10%]">Max.<br/>Marks</th>
+                      <th class="text-center w-[11%]">Marks<br/>Obtained</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <!-- PART-I LANGUAGES -->
+                    <tr class="bg-slate-100/90">
+                      <td colspan="8" class="font-bold text-[11px] tracking-wide text-slate-800 py-1 px-2">
+                        <span class="font-kannada mr-1">ಭಾಗ-I ಭಾಷೆಗಳು</span> / PART-I LANGUAGES
+                      </td>
+                    </tr>
+                    ${part1.map(renderSubjectRow).join('')}
+
+                    <!-- PART-II OPTIONALS -->
+                    <tr class="bg-slate-100/90">
+                      <td colspan="8" class="font-bold text-[11px] tracking-wide text-slate-800 py-1 px-2">
+                        <span class="font-kannada mr-1">ಭಾಗ-II ಐಚ್ಛಿಕ ವಿಷಯಗಳು</span> / PART-II OPTIONALS
+                      </td>
+                    </tr>
+                    ${part2.map(renderSubjectRow).join('')}
+
+                    <!-- GRAND TOTAL ROW -->
+                    <tr class="bg-slate-100 font-extrabold text-sm">
+                      <td colspan="5" class="text-right py-2 px-2.5">
+                        <span class="font-kannada text-xs font-bold mr-1">ಒಟ್ಟು ಅಂಕಗಳು</span> / GRAND TOTAL MARKS :
+                      </td>
+                      <td class="text-center py-2">${ev.grandMax}</td>
+                      <td class="text-center py-2 text-base text-slate-950">${ev.grandObtained}</td>
+                      <td class="text-center py-2 text-xs">${ev.incomplete ? '—' : ev.allSubjectsPassed ? 'PASS' : 'FAIL'}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- SUMMARY BOX: Total in Words, Percentage, Class Obtained -->
+              <div class="mt-3 border border-slate-800 text-xs">
+                <div class="grid grid-cols-12 border-b border-slate-800">
+                  <div class="col-span-8 p-2 border-r border-slate-800">
+                    <div class="text-[11px] text-slate-600 font-semibold">
+                      <span class="font-kannada">ಪಡೆದ ಒಟ್ಟು ಅಂಕಗಳು (ಅಕ್ಷರಗಳಲ್ಲಿ)</span> / Total Marks Obtained (in words):
+                    </div>
+                    <div class="font-extrabold text-slate-950 tracking-wider mt-0.5 uppercase">
+                      ${ev.totalInWords}
+                    </div>
+                  </div>
+                  <div class="col-span-4 p-2 flex flex-col justify-center bg-slate-50">
+                    <div class="text-[11px] text-slate-600 font-semibold">
+                      <span class="font-kannada">ಶೇಕಡವಾರು</span> / Percentage:
+                    </div>
+                    <div class="font-extrabold text-base text-slate-950 mt-0.5">
+                      ${ev.pctFormatted}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-12">
+                  <div class="col-span-6 p-2 border-r border-slate-800 flex items-center justify-between">
+                    <span class="font-semibold text-slate-700">
+                      <span class="font-kannada">ಪಡೆದ ದರ್ಜೆ</span> / Class Obtained:
+                    </span>
+                    <span class="font-extrabold text-sm px-2.5 py-0.5 border border-slate-800 bg-slate-100">
+                      ${ev.classObtained}
+                    </span>
+                  </div>
+                  <div class="col-span-6 p-2 flex items-center justify-between">
+                    <span class="font-semibold text-slate-700">Date of Result:</span>
+                    <span class="font-bold text-slate-950">${escapeHtml(cfg.resultDate)}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- BOTTOM SECTION: College Details & Official Signatures -->
+            <div class="relative z-10 mt-6 pt-3 border-t border-slate-400">
+              <div class="flex items-center justify-between text-[11px] text-slate-700 mb-8">
+                <div>
+                  <span class="font-bold">College Details:</span> FF0099, SHRI MANIK PRABHU COMPOSITE PU COLLEGE, MANIKNAGAR, HUMNABAD TQ, BIDAR DT - 585353
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-6 text-center text-xs pt-4">
+                <div>
+                  <div class="border-t border-slate-700 pt-1.5 font-bold text-slate-800">
+                    Class Teacher / Coordinator
+                  </div>
+                </div>
+                <div>
+                  <div class="border-t border-slate-700 pt-1.5 font-bold text-slate-800">
+                    Parent / Guardian Signature
+                  </div>
+                </div>
+                <div>
+                  <div class="border-t border-slate-700 pt-1.5 font-extrabold text-slate-950">
+                    PRINCIPAL
+                  </div>
+                  <div class="text-[10px] text-slate-600 font-semibold">
+                    Shri Manik Prabhu Composite PU College, Maniknagar
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPreviewDropdown() {
+      const select = document.getElementById('preview-student-select');
+      if (appState.students.length === 0) {
+        select.innerHTML = `<option value="">No students available</option>`;
+        return;
+      }
+      if (!appState.students.some(s => s.id === appState.selectedPreviewId)) {
+        appState.selectedPreviewId = appState.students[0].id;
+      }
+      select.innerHTML = appState.students.map(st =>
+        `<option value="${st.id}" ${st.id === appState.selectedPreviewId ? 'selected' : ''}>${escapeHtml(st.regNo)} — ${escapeHtml(st.name)}</option>`
+      ).join('');
+    }
+
+    function selectPreviewStudent(id) {
+      appState.selectedPreviewId = id;
+      renderSinglePreviewCard();
+    }
+
+    function renderSinglePreviewCard() {
+      const wrapper = document.getElementById('single-card-preview-wrapper');
+      const student = appState.students.find(s => s.id === appState.selectedPreviewId) || appState.students[0];
+      if (!student) {
+        wrapper.innerHTML = `<div class="bg-white p-10 rounded-2xl text-center text-slate-500">No student selected. Please import or add students first.</div>`;
+        return;
+      }
+      wrapper.innerHTML = generateCertificateHTML(student);
+    }
+
+    function viewStudentReportCard(id) {
+      appState.selectedPreviewId = id;
+      renderPreviewDropdown();
+      renderSinglePreviewCard();
+      switchTab('preview');
+    }
+
+    // =========================================================================
+    // 7. PRINTING (SINGLE & BULK BATCH)
+    // =========================================================================
+    function printCards(list) {
+      const ready = list.filter(st => !evaluateStudent(st).incomplete);
+      const skipped = list.length - ready.length;
+      if (skipped) showToast(`${skipped} card(s) not printed: marks missing for this exam.`, 'error');
+      if (!ready.length) return;
+      document.getElementById('print-area').innerHTML = ready.map(generateCertificateHTML).join('');
+      window.print();
+    }
+    function printSingleCard() {
+      printCards(appState.students.filter(s => s.id === appState.selectedPreviewId));
+    }
+    function printAllCards() {
+      if (!appState.students.length) return showToast('No students to print.', 'error');
+      printCards(appState.students);
+    }
+    window.addEventListener('afterprint', () => { document.getElementById('print-area').innerHTML = ''; });
+
+    // =========================================================================
+    // 8. EXCEL TEMPLATE GENERATION, IMPORT & LEDGER EXPORT (SheetJS)
+    // =========================================================================
+    function downloadExcelTemplate() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel library is still loading. Please check internet connection or try again.', 'error');
+        return;
+      }
+
+      const cfg = appState.config;
+      const subjects = getSubjectDefinitions(cfg);
+      const isFull = cfg.examMode === 'FULL_100';
+
+      // Build dynamic header row matching current Exam Mode & Stream
+      const headers = [
+        'Register_No',
+        'Candidate_Name',
+        'Father_Name',
+        'Mother_Name',
+        'Gender',
+        'Medium',
+        'Candidate_Type'
+      ];
+
+      const cols = [['english','ENGLISH',0], ['lang2','SECOND_LANGUAGE',0], ['physics','PHYSICS',1], ['chemistry','CHEMISTRY',1], ['mathematics','MATHEMATICS',0], ['compSci','COMPUTER_SCIENCE',1], ['biology','BIOLOGY',1]]
+        .map(([key, label, sci]) => ({ key, label, def: subjects[sci ? 2 : 0] }));
+      headers.push('Stream', 'Second_Language');
+      cols.forEach(({ label, def }) => {
+        if (isFull) headers.push(`${label}_Theory_${def.theoryMax}`, `${label}_Pract_IA_${def.practMax}`);
+        else headers.push(`${label}_Marks_${def.theoryMax}`);
+      });
+      const rows = [];
+
+      const ws = XLSX.utils.json_to_sheet(rows, { header: headers });
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Marks_Entry');
+
+      const fileName = `SMP_PU_College_${cfg.className.replace(' ', '')}_${cfg.stream}_${cfg.examMode}_Template.xlsx`;
+      XLSX.writeFile(wb, fileName);
+      showToast(`Downloaded template: ${fileName}`, 'success');
+    }
+
+    function handleExcelUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel parser library not loaded.', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+          if (!jsonRows || jsonRows.length === 0) {
+            showToast('The uploaded Excel file appears to be empty.', 'error');
+            return;
+          }
+
+          const mode = appState.config.examMode;
+          const isFull = mode === 'FULL_100';
+          const importedStudents = [];
+          const errors = [];
+          const seen = new Set();
+
+          jsonRows.forEach((row, index) => {
+            // Flexible column lookup helper (case-insensitive & ignores underscores/spaces)
+            const findCol = (keywords) => {
+              const keys = Object.keys(row);
+              for (const kw of keywords) {
+                const match = keys.find(k => k.toLowerCase().replace(/[^a-z0-9]/g, '').includes(kw));
+                if (match !== undefined && row[match] !== '') return row[match];
+              }
+              return '';
+            };
+
+            const regNo = String(findCol(['registerno', 'regno', 'register']) ).trim();
+            const name = String(findCol(['candidatename', 'studentname']) || row.Name || '').trim().toUpperCase();
+            if (!name) return; // skip blank trailing rows
+
+            const fatherName = String(findCol(['fathername', 'father']) || '—').trim().toUpperCase();
+            const motherName = String(findCol(['mothername', 'mother']) || '—').trim().toUpperCase();
+            const gender = String(findCol(['gender', 'sex']) || 'MALE').trim().toUpperCase();
+            const medium = String(findCol(['medium']) || 'ENGLISH').trim().toUpperCase();
+            const candidateType = String(findCol(['candidatetype', 'type']) || 'REGULAR').trim().toUpperCase();
+
+            const line = `Row ${index + 2}`;
+            if (!regNo) errors.push(`${line}: no register number`);
+            else if (seen.has(regNo)) errors.push(`${line}: duplicate register number ${regNo}`);
+            seen.add(regNo);
+            const norm = k => k.toLowerCase().replace(/[^a-z0-9]/g, '');
+            const keys = Object.keys(row);
+            const choice = (names, allowed, fallback) => {
+              const k = keys.find(x => names.includes(norm(x)));
+              const v = String(k ? row[k] : '').trim().toUpperCase() || fallback;
+              if (!allowed.includes(v)) errors.push(`${line}: "${v}" must be ${allowed.join(' or ')}`);
+              return v;
+            };
+            const stream = choice(['stream', 'combination'], ['PCMC', 'PCMB'], appState.config.stream);
+            const lang2 = choice(['secondlanguage', 'lang2'], ['HINDI', 'KANNADA'], appState.config.lang2);
+
+            const marksObj = {};
+            getSubjectDefinitions({ ...appState.config, stream, lang2 }).forEach(sub => {
+              const slugs = sub.key === 'lang2' ? ['secondlanguage', norm(sub.name)] : [norm(sub.name)];
+              const get = (test, max) => {
+                const found = keys.filter(k => slugs.some(g => norm(k).startsWith(g) && test(norm(k).slice(g.length))));
+                const k = found.find(x => String(row[x]).trim() !== '');
+                const v = k ? row[k] : '';
+                if (badMark(v, max)) errors.push(`${line}: ${sub.name} "${v}" (max ${max})`);
+                return parseMark(v);
+              };
+              marksObj[sub.key] = isFull
+                ? { theory: get(r => r.startsWith('th'), sub.theoryMax), pract: get(r => r.startsWith('pr') || r.startsWith('ia'), sub.practMax) }
+                : { theory: get(r => r === '' || r.startsWith('marks') || r.startsWith('th'), sub.theoryMax) };
+            });
+
+            importedStudents.push({
+              id: `imp-${Date.now()}-${index}`,
+              regNo,
+              name,
+              fatherName,
+              motherName,
+              gender,
+              medium,
+              candidateType,
+              stream,
+              lang2,
+              marksByExam: { [mode]: marksObj }
+            });
+          });
+
+          if (importedStudents.length === 0) {
+            showToast('Could not detect valid student rows. Please ensure "Candidate_Name" column exists.', 'error');
+            return;
+          }
+
+          if (errors.length) {
+            showToast(`Nothing imported. Fix ${errors.length} problem(s): ${errors.slice(0, 5).join('; ')}`, 'error');
+            return;
+          }
+
+          // Merge by register number so other students and other exams are kept
+          const before = JSON.stringify(appState.students);
+          importedStudents.forEach(n => {
+            const old = appState.students.find(o => o.regNo === n.regNo);
+            if (old) Object.assign(old, n, { id: old.id, marksByExam: { ...old.marksByExam, ...n.marksByExam } });
+            else appState.students.push(n);
+          });
+          showUndo('Import added to the register.', before);
+          appState.selectedPreviewId = importedStudents[0].id;
+          saveToStorage();
+          renderStudentTable();
+          renderPreviewDropdown();
+          renderSinglePreviewCard();
+          renderAnalytics();
+
+          showToast(`Successfully imported ${importedStudents.length} students from "${file.name}"!`, 'success');
+          switchTab('register');
+        } catch (err) {
+          console.error(err);
+          showToast('Error reading Excel file. Please verify the file format.', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function exportResultsToExcel() {
+      if (appState.students.length === 0) {
+        showToast('No student records to export.', 'error');
+        return;
+      }
+      const subjects = getSubjectDefinitions();
+      const rows = appState.students.map((st, idx) => {
+        const ev = evaluateStudent(st);
+        const flat = {
+          Sl_No: idx + 1,
+          Register_No: st.regNo,
+          Candidate_Name: st.name,
+          Father_Name: st.fatherName,
+          Mother_Name: st.motherName,
+          Stream: st.stream,
+          Second_Language: st.lang2
+        };
+        ev.subjects.forEach(sub => {
+          flat[`${sub.name}_Total`] = sub.totalObtained;
+        });
+        flat.Grand_Total = ev.grandObtained;
+        flat.Max_Marks = ev.grandMax;
+        flat.Percentage = ev.pctFormatted;
+        flat.Result_Class = ev.classObtained;
+        return flat;
+      });
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Tabulated_Results');
+      XLSX.writeFile(wb, `SMP_PU_College_Results_${appState.config.examMode}_${appState.config.year}.xlsx`);
+      showToast('Tabulated results exported to Excel.', 'success');
+    }
+
+    // =========================================================================
+    // 9. MANUAL ADD / EDIT MODAL
+    // =========================================================================
+    function openStudentModal(studentId = null) {
+      const modal = document.getElementById('student-modal');
+      const isFull = appState.config.examMode === 'FULL_100';
+      const existing = studentId ? appState.students.find(s => s.id === studentId) : null;
+      document.getElementById('f-stream').value = existing?.stream || appState.config.stream;
+      document.getElementById('f-lang2').value = existing?.lang2 || appState.config.lang2;
+      document.getElementById('modal-title').textContent = existing ? `Edit Student: ${existing.name}` : 'Add New Student Record';
+      document.getElementById('edit-student-id').value = existing ? existing.id : '';
+
+      document.getElementById('f-regNo').value = existing ? existing.regNo : '';
+      document.getElementById('f-name').value = existing ? existing.name : '';
+      document.getElementById('f-father').value = existing ? existing.fatherName : '';
+      document.getElementById('f-mother').value = existing ? existing.motherName : '';
+      document.getElementById('f-gender').value = existing ? existing.gender : 'MALE';
+      document.getElementById('f-medium').value = existing ? existing.medium : 'ENGLISH';
+      document.getElementById('f-type').value = existing ? existing.candidateType : 'REGULAR';
+
+      const fieldsContainer = document.getElementById('modal-marks-fields');
+      const typed = {};
+      const draw = () => fieldsContainer.innerHTML = getSubjectDefinitions({ ...appState.config, stream: document.getElementById('f-stream').value, lang2: document.getElementById('f-lang2').value }).map(sub => {
+        const cur = existing?.marksByExam?.[appState.config.examMode]?.[sub.key] || {};
+        return `
+          <div class="grid grid-cols-12 items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <div class="col-span-5">
+              <div class="text-xs font-bold text-slate-900">${sub.name}</div>
+              <div class="text-[10px] text-slate-500">${sub.category} Subject</div>
+            </div>
+            <div class="${isFull ? 'col-span-3' : 'col-span-7'}">
+              <label class="block text-[10px] font-semibold text-slate-500">Theory (Max ${sub.theoryMax})</label>
+              <input type="text" data-sub="${sub.key}" data-part="theory" value="${escapeHtml(cur.theory)}" data-max="${sub.theoryMax}" placeholder="0-${sub.theoryMax} or AB" class="mark-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold" />
+            </div>
+            ${isFull ? `
+              <div class="col-span-4">
+                <label class="block text-[10px] font-semibold text-slate-500">Pract / IA (Max ${sub.practMax})</label>
+                <input type="text" data-sub="${sub.key}" data-part="pract" value="${escapeHtml(cur.pract)}" data-max="${sub.practMax}" placeholder="0-${sub.practMax} or AB" class="mark-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold" />
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+      draw();
+      document.getElementById('f-stream').onchange = document.getElementById('f-lang2').onchange = () => {
+        const keep = [...document.querySelectorAll('.mark-input')].map(i => [i.dataset.sub + i.dataset.part, i.value]);
+        Object.assign(typed, Object.fromEntries(keep));
+        draw();
+        document.querySelectorAll('.mark-input').forEach(i => { i.value = typed[i.dataset.sub + i.dataset.part] ?? i.value; });
+      };
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeStudentModal() {
+      document.getElementById('student-modal').classList.add('hidden');
+    }
+
+    function saveStudentFromModal(event) {
+      event.preventDefault();
+      const editId = document.getElementById('edit-student-id').value;
+      const existing = editId ? appState.students.find(s => s.id === editId) : null;
+      const mode = appState.config.examMode;
+      const regNo = document.getElementById('f-regNo').value.trim();
+      if (appState.students.some(s => s.regNo === regNo && s.id !== editId)) return showToast('That register number already exists.', 'error');
+      const inputs = [...document.querySelectorAll('.mark-input')];
+      const bad = inputs.find(i => badMark(i.value, Number(i.dataset.max)));
+      if (bad) { bad.focus(); return showToast(`Enter 0 to ${bad.dataset.max}, or AB.`, 'error'); }
+      const marks = { ...existing?.marksByExam?.[mode] };
+      inputs.forEach(i => {
+        marks[i.dataset.sub] = { ...marks[i.dataset.sub], [i.dataset.part]: parseMark(i.value) };
+      });
+
+      const studentPayload = {
+        id: editId || `stu-${Date.now()}`,
+        regNo: document.getElementById('f-regNo').value.trim(),
+        name: document.getElementById('f-name').value.trim().toUpperCase(),
+        fatherName: document.getElementById('f-father').value.trim().toUpperCase(),
+        motherName: document.getElementById('f-mother').value.trim().toUpperCase(),
+        gender: document.getElementById('f-gender').value,
+        medium: document.getElementById('f-medium').value,
+        candidateType: document.getElementById('f-type').value,
+        stream: document.getElementById('f-stream').value,
+        lang2: document.getElementById('f-lang2').value,
+        marksByExam: { ...existing?.marksByExam, [mode]: marks }
+      };
+
+      if (editId) {
+        const idx = appState.students.findIndex(s => s.id === editId);
+        if (idx !== -1) appState.students[idx] = studentPayload;
+        showToast(`Updated record for ${studentPayload.name}.`, 'success');
+      } else {
+        appState.students.push(studentPayload);
+        appState.selectedPreviewId = studentPayload.id;
+        showToast(`Added student ${studentPayload.name}.`, 'success');
+      }
+
+      saveToStorage();
+      renderStudentTable();
+      renderPreviewDropdown();
+      renderSinglePreviewCard();
+      renderAnalytics();
+      closeStudentModal();
+    }
+
+    function deleteStudent(id) {
+      const before = JSON.stringify(appState.students);
+      appState.students = appState.students.filter(s => s.id !== id);
+      saveToStorage();
+      renderStudentTable();
+      renderPreviewDropdown();
+      renderSinglePreviewCard();
+      renderAnalytics();
+      showUndo('Student removed.', before);
+    }
+
+    function loadDemoBatch() {
+      const before = JSON.stringify(appState.students);
+      appState.config.examMode = 'FULL_100';
+      syncConfigInputsFromState();
+      renderSchemePreviewTable();
+      appState.students = getSampleStudents().map(st => migrate(st, 'FULL_100'));
+      appState.selectedPreviewId = appState.students[0].id;
+      saveToStorage();
+      renderStudentTable();
+      renderPreviewDropdown();
+      renderSinglePreviewCard();
+      renderAnalytics();
+      showUndo('Demo students loaded in place of your register.', before);
+    }
+
+    function confirmClearAll() {
+      document.getElementById('clear-confirm-box').classList.remove('hidden');
+    }
+
+    function clearAllStudents() {
+      const before = JSON.stringify(appState.students);
+      appState.students = [];
+      appState.selectedPreviewId = null;
+      document.getElementById('clear-confirm-box').classList.add('hidden');
+      saveToStorage();
+      renderStudentTable();
+      renderPreviewDropdown();
+      renderSinglePreviewCard();
+      renderAnalytics();
+      showUndo('All records cleared.', before);
+    }
+
+    // =========================================================================
+    // 10. CLASS ANALYTICS SUMMARY
+    // =========================================================================
+    function renderAnalytics() {
+      const kpiGrid = document.getElementById('analytics-kpi-grid');
+      const subTbody = document.getElementById('analytics-subject-tbody');
+      const done = appState.students.filter(st => !evaluateStudent(st).incomplete);
+      const total = done.length;
+
+      if (total === 0) {
+        kpiGrid.innerHTML = `<div class="col-span-5 bg-white p-6 rounded-2xl border border-slate-200 text-center text-slate-500 text-sm">No student has complete marks for this exam yet.</div>`;
+        subTbody.innerHTML = '';
+        return;
+      }
+
+      let passedCount = 0;
+      let distCount = 0;
+      let firstClassCount = 0;
+      let pctSum = 0;
+
+      const subStats = {};
+
+      done.forEach(st => {
+        const ev = evaluateStudent(st);
+        pctSum += ev.percentage;
+        if (ev.allSubjectsPassed) passedCount++;
+        if (ev.classObtained === 'DISTINCTION') distCount++;
+        if (ev.classObtained === 'FIRST CLASS') firstClassCount++;
+
+        ev.subjects.forEach(sub => {
+          const stat = subStats[sub.name] ||= { name: sub.name, max: sub.totalMax, appeared: 0, passed: 0, sum: 0, highest: 0 };
+          if (sub.theoryDisplay === 'AB' || sub.practDisplay === 'AB') return;
+          stat.appeared++;
+          if (sub.passed) stat.passed++;
+          stat.sum += sub.totalObtained;
+          if (sub.totalObtained > stat.highest) stat.highest = sub.totalObtained;
+        });
+      });
+
+      const passPct = ((passedCount / total) * 100).toFixed(1);
+      const avgPct = (pctSum / total).toFixed(2);
+
+      kpiGrid.innerHTML = `
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="text-xs font-bold text-slate-500 uppercase">Total Students</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-1">${total}</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="text-xs font-bold text-slate-500 uppercase">Overall Pass %</div>
+          <div class="text-2xl font-extrabold text-emerald-600 mt-1">${passPct}%</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="text-xs font-bold text-slate-500 uppercase">Distinctions (&ge;85%)</div>
+          <div class="text-2xl font-extrabold text-indigo-600 mt-1">${distCount}</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="text-xs font-bold text-slate-500 uppercase">First Class (60-84%)</div>
+          <div class="text-2xl font-extrabold text-sky-600 mt-1">${firstClassCount}</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="text-xs font-bold text-slate-500 uppercase">Class Average</div>
+          <div class="text-2xl font-extrabold text-amber-600 mt-1">${avgPct}%</div>
+        </div>
+      `;
+
+      subTbody.innerHTML = Object.values(subStats).map(st => {
+        const failed = st.appeared - st.passed;
+        const pRate = st.appeared > 0 ? ((st.passed / st.appeared) * 100).toFixed(1) : '0.0';
+        const avg = st.appeared > 0 ? (st.sum / st.appeared).toFixed(1) : '0.0';
+        return `
+          <tr>
+            <td class="py-2.5 px-4 font-bold text-slate-900">${st.name} <span class="text-xs font-normal text-slate-400">(Max ${st.max})</span></td>
+            <td class="py-2.5 px-4 text-center">${st.appeared}</td>
+            <td class="py-2.5 px-4 text-center text-emerald-700 font-bold">${st.passed}</td>
+            <td class="py-2.5 px-4 text-center text-rose-600 font-bold">${failed}</td>
+            <td class="py-2.5 px-4 text-center font-bold">${pRate}%</td>
+            <td class="py-2.5 px-4 text-center font-semibold">${st.highest} / ${st.max}</td>
+            <td class="py-2.5 px-4 text-center font-semibold text-indigo-700">${avg}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 11. NAVIGATION & UTILITIES
+    // =========================================================================
+    function switchTab(tabName) {
+      ['setup', 'register', 'preview', 'analytics'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.add('hidden');
+        const btn = document.getElementById(`tab-btn-${t}`);
+        btn.classList.remove('bg-amber-500', 'text-slate-950');
+        btn.classList.add('text-slate-300', 'hover:bg-slate-700');
+      });
+
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+      activeBtn.classList.add('bg-amber-500', 'text-slate-950');
+      activeBtn.classList.remove('text-slate-300', 'hover:bg-slate-700');
+
+      if (tabName === 'preview') {
+        renderPreviewDropdown();
+        renderSinglePreviewCard();
+      } else if (tabName === 'analytics') {
+        renderAnalytics();
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function refreshAll() {
+      saveToStorage(); renderStudentTable(); renderPreviewDropdown(); renderSinglePreviewCard(); renderAnalytics();
+    }
+    function showUndo(message, before) {
+      const t = showToast(message, 'info', 12000);
+      const b = document.createElement('button');
+      b.textContent = 'Undo';
+      b.className = 'ml-3 underline font-bold';
+      b.onclick = () => { appState.students = JSON.parse(before); refreshAll(); t.remove(); };
+      t.appendChild(b);
+    }
+    function backupData() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ config: appState.config, students: appState.students })], { type: 'application/json' }));
+      a.download = `SMP_report_cards_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+    async function restoreData(input) {
+      try {
+        const d = JSON.parse(await input.files[0].text());
+        if (!Array.isArray(d.students)) throw new Error('bad file');
+        const before = JSON.stringify(appState.students);
+        Object.assign(appState.config, d.config);
+        appState.students = d.students.map(st => migrate(st, appState.config.examMode));
+        syncConfigInputsFromState(); renderSchemePreviewTable(); refreshAll();
+        showUndo('Backup restored.', before);
+      } catch (e) { showToast('That is not a valid backup file.', 'error'); }
+      input.value = '';
+    }
+
+    function showToast(message, type = 'info', ms = 6000) {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-900 border-emerald-500 text-white',
+        error: 'bg-rose-900 border-rose-500 text-white',
+        info: 'bg-slate-900 border-amber-400 text-white'
+      };
+      const toast = document.createElement('div');
+      toast.className = `px-4 py-3 rounded-xl border-l-4 shadow-xl text-xs sm:text-sm font-medium transition-all ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, ms);
+      return toast;
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      loadFromStorage();
+      syncConfigInputsFromState();
+      updateHeaderCounts();
+      renderSchemePreviewTable();
+      renderStudentTable();
+      renderPreviewDropdown();
+      renderSinglePreviewCard();
+      renderAnalytics();
+    });
+  </script>
+</body>
+</html>
